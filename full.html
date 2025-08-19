@@ -1,0 +1,401 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Workout Routine Planner</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #0f1220;
+      --panel: #161a2f;
+      --muted: #98a2b3;
+      --text: #e6eaf2;
+      --brand: #7c5cff;
+      --brand-2: #20c997;
+      --danger: #ff6b6b;
+      --shadow: 0 10px 30px rgba(0,0,0,.25);
+      --radius: 16px;
+    }
+    * { box-sizing: border-box }
+    html, body { height: 100% }
+    body {
+      margin: 0; font-family: Inter, system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif;
+      background: radial-gradient(1200px 800px at 80% -10%, rgba(124,92,255,.18), transparent 60%),
+                  radial-gradient(900px 600px at -10% 120%, rgba(32,201,151,.18), transparent 60%),
+                  var(--bg);
+      color: var(--text);
+    }
+    header {
+      position: sticky; top: 0; z-index: 5;
+      backdrop-filter: blur(8px);
+      background: linear-gradient(to bottom, rgba(15,18,32,.9), rgba(15,18,32,.65));
+      border-bottom: 1px solid rgba(255,255,255,.06);
+    }
+    .wrap { max-width: 1200px; margin: 0 auto; padding: 16px 20px; }
+    .header-row { display:flex; align-items:center; gap: 16px; justify-content: space-between }
+    .title { display:flex; align-items:center; gap:12px }
+    .logo { width:36px; height:36px; border-radius: 10px; background: linear-gradient(135deg,var(--brand),#a58bff); display:grid; place-items:center; box-shadow: var(--shadow) }
+    .logo span { font-weight: 800; font-size: 18px }
+    .controls { display:flex; gap: 12px; align-items:center }
+    .select, .button, input[type="text"], input[type="number"], select {
+      background: var(--panel); border: 1px solid rgba(255,255,255,.08); color: var(--text);
+      padding: 10px 12px; border-radius: 10px; font: inherit;
+    }
+    .button { cursor:pointer; transition: transform .05s ease, box-shadow .2s ease; }
+    .button.primary { background: linear-gradient(135deg, var(--brand), #a58bff); border: none; }
+    .button.ghost { background: transparent; border: 1px dashed rgba(255,255,255,.2); }
+    .button:hover { box-shadow: 0 6px 16px rgba(124,92,255,.35) }
+    .grid { display:grid; grid-template-columns: 300px 1fr; gap: 20px; max-width: 1200px; margin: 22px auto; padding: 0 20px 40px }
+    @media (max-width: 900px){ .grid{ grid-template-columns: 1fr } }
+
+    .card {
+      background: rgba(22,26,47,.9);
+      border: 1px solid rgba(255,255,255,.08);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      padding: 18px;
+    }
+    .card h3 { margin: 0 0 12px; font-size: 18px }
+    .hint { color: var(--muted); font-size: 13px }
+
+    .days { display:grid; grid-template-columns: repeat(7, 1fr); gap: 8px }
+    .day { padding: 10px; text-align:center; border-radius: 12px; border:1px solid rgba(255,255,255,.08); cursor: pointer; background: #12162a }
+    .day.active { outline: 2px solid var(--brand); background: #1b2142 }
+
+    .routine-list { display:grid; gap: 10px }
+    .exercise { display:grid; grid-template-columns: 1fr repeat(3, 110px) 40px; gap: 10px; align-items:center; padding: 10px; border-radius: 12px; border:1px solid rgba(255,255,255,.08); background:#12162a }
+    .exercise input[type="number"] { width: 100%; }
+    .pill { padding: 4px 8px; border-radius: 999px; font-size: 12px; background: rgba(124,92,255,.18); border: 1px solid rgba(124,92,255,.4) }
+    .exercise.done { opacity:.6; text-decoration: line-through }
+
+    .timer {
+      display:flex; align-items:center; gap: 12px; margin-top: 12px; padding: 10px; border-radius: 12px; background:#12162a; border:1px solid rgba(255,255,255,.08);
+    }
+    .timer .time { font-size: 22px; font-weight:800 }
+
+    .tags { display:flex; flex-wrap: wrap; gap: 8px; margin-top: 8px }
+    .tag { font-size: 12px; padding: 6px 10px; border-radius: 999px; border:1px solid rgba(255,255,255,.1); background: #0f142a88 }
+
+    .row { display:flex; gap: 10px; align-items:center; flex-wrap: wrap }
+    .divider { height:1px; width:100%; background: linear-gradient(90deg, transparent, rgba(255,255,255,.08), transparent); margin: 14px 0 }
+
+    dialog { border: none; border-radius: var(--radius); padding: 0; background: var(--panel); color: var(--text); box-shadow: var(--shadow); width: min(560px, 94vw) }
+    dialog .dialog-body { padding: 18px }
+    dialog::backdrop { backdrop-filter: blur(3px); background: rgba(0,0,0,.35) }
+
+    .empty { text-align:center; padding: 26px; border: 1px dashed rgba(255,255,255,.15); border-radius: 16px; color: var(--muted) }
+
+    .footer { text-align:center; color: var(--muted); font-size: 12px; padding: 20px }
+    .streak { font-weight: 800; color: var(--brand-2) }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="wrap header-row">
+      <div class="title">
+        <div class="logo"><span>WR</span></div>
+        <div>
+          <div style="font-weight:800; font-size: 18px">Workout Routine Planner</div>
+          <div class="hint">Plan • Track • Improve</div>
+        </div>
+      </div>
+      <div class="controls">
+        <select id="planSelect" class="select" title="Choose a template plan">
+          <option value="fullbody">Full Body (3x/week)</option>
+          <option value="upperlower">Upper/Lower Split</option>
+          <option value="ppl">Push • Pull • Legs</option>
+          <option value="custom">Custom</option>
+        </select>
+        <button class="button" id="saveBtn" title="Save to local device">💾 Save</button>
+        <button class="button ghost" id="clearBtn" title="Clear current day">🗑️ Clear Day</button>
+        <button class="button primary" id="startBtn" title="Start workout timer">▶ Start Session</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="grid">
+    <aside class="card">
+      <h3>Week Overview</h3>
+      <div class="days" id="days"></div>
+      <div class="divider"></div>
+      <h3>Tags</h3>
+      <div class="tags" id="tags">
+        <span class="tag">Strength</span>
+        <span class="tag">Hypertrophy</span>
+        <span class="tag">Conditioning</span>
+        <span class="tag">Mobility</span>
+        <span class="tag">Core</span>
+      </div>
+      <div class="divider"></div>
+      <div class="hint">Tip: Click an exercise to mark it done. Use the ➕ button to add your own moves.</div>
+    </aside>
+
+    <section class="card">
+      <div class="row" style="justify-content: space-between; align-items: end;">
+        <div>
+          <h3 id="dayTitle">Today's Routine</h3>
+          <div class="hint" id="planHint">Template: Full Body</div>
+        </div>
+        <button class="button" id="addExerciseBtn">➕ Add Exercise</button>
+      </div>
+
+      <div id="routine" class="routine-list"></div>
+      <div id="emptyState" class="empty" style="display:none">No exercises yet. Click <b>➕ Add Exercise</b> to build your routine.</div>
+
+      <div class="timer" id="timer" style="display:none">
+        <div class="time" id="timeDisplay">00:00</div>
+        <button class="button" id="pauseBtn">⏸︎ Pause</button>
+        <button class="button" id="resetBtn">⟲ Reset</button>
+        <span class="pill" id="sessionPill">Session</span>
+      </div>
+
+      <div class="divider"></div>
+      <div class="row" style="justify-content: space-between">
+        <div class="hint">Progress streak: <span class="streak" id="streak">0</span> day(s)</div>
+        <div class="hint" id="lastSaved">Not saved</div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Add Exercise Dialog -->
+  <dialog id="exerciseDialog">
+    <div class="dialog-body">
+      <h3>Add Exercise</h3>
+      <div class="row">
+        <input id="exName" type="text" placeholder="e.g., Squat" />
+        <input id="exSets" type="number" min="1" max="10" value="3" placeholder="Sets" />
+        <input id="exReps" type="number" min="1" max="50" value="10" placeholder="Reps" />
+        <input id="exRest" type="number" min="15" max="300" value="60" placeholder="Rest (s)" />
+        <select id="exType">
+          <option>Strength</option>
+          <option>Hypertrophy</option>
+          <option>Conditioning</option>
+          <option>Mobility</option>
+          <option>Core</option>
+        </select>
+      </div>
+      <div class="row" style="margin-top: 14px; justify-content: flex-end">
+        <button class="button" id="cancelDialog">Cancel</button>
+        <button class="button primary" id="confirmDialog">Add</button>
+      </div>
+    </div>
+  </dialog>
+
+  <footer class="footer">Built with HTML, CSS & JS By Simon • Stay consistent 💪</footer>
+
+  <audio id="beep" preload="auto">
+    <source src="https://actions.google.com/sounds/v1/alarms/beep_short.ogg" type="audio/ogg" />
+  </audio>
+
+  <script>
+    // ---------- Utilities ----------
+    const $ = (sel) => document.querySelector(sel);
+    const $$ = (sel) => Array.from(document.querySelectorAll(sel));
+    const todayIdx = new Date().getDay(); // 0=Sun
+
+    const TEMPLATES = {
+      fullbody: {
+        1: [ // Monday
+          ex('Squat',3,8,90,'Strength'), ex('Bench Press',3,8,90,'Strength'), ex('Bent-Over Row',3,10,75,'Strength'), ex('Plank',3,45,45,'Core')
+        ],
+        3: [ // Wednesday
+          ex('Deadlift',3,5,120,'Strength'), ex('Overhead Press',3,8,90,'Strength'), ex('Lat Pulldown',3,10,75,'Hypertrophy'), ex('Hanging Knee Raises',3,12,45,'Core')
+        ],
+        5: [ // Friday
+          ex('Lunge',3,10,60,'Hypertrophy'), ex('Incline DB Press',3,10,60,'Hypertrophy'), ex('Seated Cable Row',3,12,60,'Hypertrophy'), ex('Farmer\'s Carry',4,40,45,'Conditioning')
+        ]
+      },
+      upperlower: {
+        1: [ ex('Bench Press',4,6,120,'Strength'), ex('Incline DB Press',3,10,75,'Hypertrophy'), ex('Lat Pulldown',3,10,75,'Hypertrophy'), ex('Lateral Raise',3,15,45,'Hypertrophy') ],
+        2: [ ex('Back Squat',4,6,120,'Strength'), ex('Romanian Deadlift',3,8,90,'Strength'), ex('Leg Press',3,12,75,'Hypertrophy'), ex('Calf Raise',4,15,45,'Hypertrophy') ],
+        4: [ ex('Overhead Press',4,6,120,'Strength'), ex('Pull Ups',3,8,90,'Strength'), ex('Face Pulls',3,15,45,'Hypertrophy'), ex('Triceps Pushdown',3,12,45,'Hypertrophy') ],
+        6: [ ex('Front Squat',4,6,120,'Strength'), ex('Hamstring Curl',3,12,60,'Hypertrophy'), ex('Leg Extension',3,15,45,'Hypertrophy'), ex('Hanging Leg Raise',3,12,45,'Core') ]
+      },
+      ppl: {
+        1: [ ex('Bench Press',4,6,120,'Push'), ex('Overhead Press',3,8,90,'Push'), ex('Triceps Dips',3,12,60,'Push') ],
+        3: [ ex('Deadlift',3,5,150,'Pull'), ex('Barbell Row',3,8,90,'Pull'), ex('Face Pulls',3,15,45,'Pull') ],
+        5: [ ex('Back Squat',4,6,120,'Legs'), ex('Leg Press',3,12,75,'Legs'), ex('Calf Raise',4,15,45,'Legs') ]
+      }
+    };
+
+    function ex(name, sets, reps, rest, type){ return { name, sets, reps, rest, type, done:false } }
+
+    // ---------- State ----------
+    let state = {
+      plan: 'fullbody',
+      day: (todayIdx + 6) % 7 + 1, // convert 0..6(Sun..Sat) to 1..7(Mon..Sun)
+      data: load('wr-data') || {},
+      streak: load('wr-streak') || 0,
+      lastDoneDate: load('wr-lastDoneDate') || null,
+      running: false, paused: false, startTime: 0, elapsed: 0
+    };
+
+    // ---------- DOM Init ----------
+    const dayNames = ['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
+    const daysEl = $('#days');
+    for(let i=1;i<=7;i++){
+      const d=document.createElement('button');
+      d.className='day'; d.textContent=dayNames[i-1]; d.dataset.day=i;
+      d.addEventListener('click',()=>{ state.day=i; render(); });
+      daysEl.appendChild(d);
+    }
+
+    // Plan selector
+    $('#planSelect').addEventListener('change', e=>{ state.plan = e.target.value; renderTemplateIfEmpty(); render(); });
+
+    // Buttons
+    $('#addExerciseBtn').addEventListener('click', ()=> $('#exerciseDialog').showModal());
+    $('#cancelDialog').addEventListener('click', ()=> $('#exerciseDialog').close());
+    $('#confirmDialog').addEventListener('click', addExerciseFromDialog);
+    $('#clearBtn').addEventListener('click', ()=>{ state.data[key()] = []; saveAndRender(); });
+    $('#saveBtn').addEventListener('click', ()=>{ save(); pulse($('#lastSaved')); });
+
+    // Timer controls
+    $('#startBtn').addEventListener('click', startSession);
+    $('#pauseBtn').addEventListener('click', togglePause);
+    $('#resetBtn').addEventListener('click', resetTimer);
+
+    // ---------- Functions ----------
+    function key(){ return `${state.plan}-${state.day}` }
+
+    function renderTemplateIfEmpty(){
+      const k = key();
+      if(!state.data[k] || state.data[k].length===0){
+        const template = TEMPLATES[state.plan]?.[state.day] || [];
+        state.data[k] = JSON.parse(JSON.stringify(template));
+        save();
+      }
+    }
+
+    function render(){
+      // Highlight day
+      $$('#days .day').forEach(el=> el.classList.toggle('active', Number(el.dataset.day)===state.day));
+
+      // Titles
+      $('#dayTitle').textContent = `${dayNames[state.day-1]} Routine`;
+      $('#planHint').textContent = `Template: ${labelForPlan(state.plan)}`;
+
+      // Routine list
+      const list = $('#routine'); list.innerHTML = '';
+      const items = state.data[key()] || [];
+      $('#emptyState').style.display = items.length? 'none':'block';
+
+      items.forEach((it, idx)=>{
+        const row = document.createElement('div');
+        row.className = `exercise ${it.done? 'done':''}`;
+        row.innerHTML = `
+          <div>
+            <div style="font-weight:600">${it.name}</div>
+            <div class="hint">${it.type || 'General'}</div>
+          </div>
+          <input type="number" min="1" value="${it.sets}" aria-label="sets" />
+          <input type="number" min="1" value="${it.reps}" aria-label="reps" />
+          <input type="number" min="0" value="${it.rest}" aria-label="rest seconds" />
+          <button class="button" title="Remove">✖</button>
+        `;
+        const [nameBox, setsBox, repsBox, restBox, delBtn] = [
+          row.children[0], row.children[1], row.children[2], row.children[3], row.children[4]
+        ];
+
+        nameBox.addEventListener('click', ()=>{ it.done = !it.done; saveAndRender(); });
+        setsBox.addEventListener('change', e=>{ it.sets = clamp(+e.target.value,1,50); save(); });
+        repsBox.addEventListener('change', e=>{ it.reps = clamp(+e.target.value,1,200); save(); });
+        restBox.addEventListener('change', e=>{ it.rest = clamp(+e.target.value,0,600); save(); });
+        delBtn.addEventListener('click', ()=>{ items.splice(idx,1); saveAndRender(); });
+
+        list.appendChild(row);
+      });
+
+      // Timer visibility
+      $('#timer').style.display = state.running ? 'flex' : 'none';
+
+      // Footer
+      $('#streak').textContent = state.streak;
+      const savedAt = load('wr-savedAt');
+      $('#lastSaved').textContent = savedAt ? `Saved: ${new Date(savedAt).toLocaleString()}` : 'Not saved';
+    }
+
+    function addExerciseFromDialog(){
+      const name = $('#exName').value.trim();
+      const sets = +$('#exSets').value || 3;
+      const reps = +$('#exReps').value || 10;
+      const rest = +$('#exRest').value || 60;
+      const type = $('#exType').value;
+      if(!name) return;
+      (state.data[key()] ||= []).push(ex(name, sets, reps, rest, type));
+      saveAndRender();
+      $('#exerciseDialog').close();
+      // reset fields
+      $('#exName').value=''; $('#exSets').value=3; $('#exReps').value=10; $('#exRest').value=60; $('#exType').value='Strength';
+    }
+
+    function labelForPlan(p){
+      return ({fullbody:'Full Body', upperlower:'Upper/Lower', ppl:'Push • Pull • Legs', custom:'Custom'})[p] || p;
+    }
+
+    function clamp(n,min,max){ return Math.min(Math.max(n,min),max) }
+
+    function save(){ persist('wr-data', state.data); persist('wr-plan', state.plan); persist('wr-streak', state.streak); persist('wr-lastDoneDate', state.lastDoneDate); persist('wr-savedAt', Date.now()); }
+    function load(k){ try { return JSON.parse(localStorage.getItem(k)) } catch(e){ return null } }
+    function persist(k,v){ localStorage.setItem(k, JSON.stringify(v)) }
+
+    function saveAndRender(){ save(); render(); }
+
+    // ---------- Timer ----------
+    let interval = null;
+    function startSession(){
+      if(state.running) return;
+      state.running = true; state.paused = false; state.elapsed = 0; state.startTime = Date.now();
+      $('#sessionPill').textContent = 'Session';
+      $('#timer').style.display = 'flex';
+      tick();
+      interval = setInterval(tick, 200);
+    }
+    function togglePause(){
+      if(!state.running) return;
+      state.paused = !state.paused;
+      if(state.paused){ $('#pauseBtn').textContent = '▶ Resume'; }
+      else { state.startTime = Date.now() - state.elapsed; $('#pauseBtn').textContent = '⏸︎ Pause'; }
+    }
+    function resetTimer(){
+      state.running = false; state.paused = false; state.elapsed = 0; clearInterval(interval); $('#timeDisplay').textContent = '00:00'; $('#timer').style.display='none';
+    }
+    function tick(){
+      if(state.paused) return;
+      state.elapsed = Date.now() - state.startTime;
+      const s = Math.floor(state.elapsed/1000); const mm = String(Math.floor(s/60)).padStart(2,'0'); const ss = String(s%60).padStart(2,'0');
+      $('#timeDisplay').textContent = `${mm}:${ss}`;
+    }
+
+    // Mark day complete and streak tracking when all exercises done
+    function updateStreakIfCompleted(){
+      const items = state.data[key()] || [];
+      if(items.length && items.every(x=>x.done)){
+        const today = new Date(); const iso = today.toISOString().slice(0,10);
+        if(state.lastDoneDate !== iso){ state.streak += 1; state.lastDoneDate = iso; save(); render(); $('#beep').play(); }
+      }
+    }
+
+    // Observe clicks to toggle done and update streak
+    document.addEventListener('click', (e)=>{
+      if(e.target.closest('.exercise')){
+        setTimeout(updateStreakIfCompleted, 0);
+      }
+    });
+
+    // ---------- Boot ----------
+    (function init(){
+      const savedPlan = load('wr-plan');
+      if(savedPlan) state.plan = savedPlan;
+      $('#planSelect').value = state.plan;
+      renderTemplateIfEmpty();
+      render();
+    })();
+
+    function pulse(el){ el.animate([{opacity: .6}, {opacity: 1}], {duration: 400}); }
+  </script>
+</body>
+</html>
